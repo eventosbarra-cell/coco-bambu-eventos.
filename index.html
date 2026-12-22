@@ -1,4 +1,263 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coco Bambu Recreio | Eventos</title><link rel="stylesheet" href="style.css"></head><body>
-<section id="login"><form id="loginForm"><div class="brand">COCO<br>BAMBU<small>RECREIO · EVENTOS</small></div><h1>Gestão de Eventos</h1><p>Entre com seu acesso individual.</p><label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label><button>Entrar</button><p id="loginError" role="alert"></p></form></section>
-<div id="app" hidden><aside><div class="brand">COCO<br>BAMBU<small>RECREIO · EVENTOS</small></div><nav id="nav"></nav><footer><strong id="userName"></strong><small id="roleName"></small><button id="logout">Sair</button></footer></aside><main><header><div><small>COCO BAMBU RECREIO</small><h1 id="title">Dashboard</h1><p id="subtitle">Cada detalhe, no lugar certo.</p></div><div id="filters"><input id="month" type="month" aria-label="Mês"><select id="period" aria-label="Período"><option value="store">Loja · mês completo</option><option value="bruna">Bruna · dia 21 a 20</option></select></div></header><p id="notice" role="status"></p><div id="content"></div></main></div>
-<dialog id="eventDialog"><form id="eventForm"><h2>Novo evento / lead</h2><label>Nome do cliente<input name="client_name" required maxlength="200"></label><div class="grid"><label>Tipo<input name="event_type" value="Evento" required></label><label>Convidados<input name="guests" type="number" min="0" value="0" required></label><label>Data<input name="event_date" type="date"></label><label>Horário<input name="event_time" type="time"></label></div><label>Salão<input name="room" value="A definir"></label><label>Pacote<input name="package"></label><label>Próximo passo<input name="next_step"></label><div class="actions"><button type="button" id="cancelEvent" class="secondary">Cancelar</button><button>Salvar evento</button></div></form></dialog><script type="module" src="app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão de eventos Coco Bambu Recreio</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#481913">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://gpdkdxxpgtivjrwuarae.supabase.co; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Playfair+Display:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:light-dark(#fff,#0e0a09);--ink:light-dark(#120b09,#f7efe6);--mut:light-dark(#665650,#bfa99a);--card:light-dark(#fff,#211512);--line:light-dark(#e2d8d0,#43302a);--deep:#481913;--gold:#dcb487;--btn:light-dark(#481913,#dcb487);--bt:light-dark(#fff,#1d0b08);--act:light-dark(#120b09,#f7efe6);--bad:light-dark(#9c1c12,#ff9d90);--lane:light-dark(#f5f1ed,#191110)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Lato,system-ui,sans-serif;display:grid;grid-template-columns:212px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2{font-family:"Playfair Display",Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="off fora">
+<div id="lg"><form id="lf"><img src="logo.png" alt="Coco Bambu"><h1 id="lt">Gestão de eventos</h1><label id="lel">E-mail<input id="le" type="email" autocomplete="username" required></label><label id="lsl"><span id="lsn">Senha</span><input id="ls" type="password" autocomplete="current-password" required></label><button class="new" id="lb">Entrar</button><p id="li" role="alert"></p><button type="button" id="lp">Esqueci a senha</button></form></div>
+
+<style>
+aside{grid-row:1/3;background:var(--deep);display:flex;flex-direction:column;padding:10px 12px 16px;overflow-y:auto}
+aside img{width:128px;display:block;margin:0 auto}
+aside>p{text-align:center;color:var(--gold);margin:-14px 0 20px;font-size:15px}
+nav{display:grid;gap:4px}
+nav a{display:flex;align-items:center;gap:12px;color:#f3e3d3;text-decoration:none;font-weight:700;height:46px;padding:0 14px;border-radius:9px}
+nav a:hover{background:#ffffff14}
+nav a[aria-current]{background:var(--gold);color:#1d0b08}
+nav svg{width:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+aside small{margin-top:auto;padding:18px 6px 0;color:#d9b9a2;font-size:13px;line-height:1.4}
+.top{display:flex;gap:12px;align-items:center;padding:14px max(16px,2vw);border-bottom:1px solid var(--line)}
+.top h1{font-size:26px;margin-right:auto}
+.top input{background:var(--card);border:1px solid var(--line);border-radius:8px;height:44px;padding:0 12px;width:210px}
+.at{background:none;border:1px solid var(--line);border-radius:8px;height:44px;padding:0 14px;font-weight:700}.at:disabled{opacity:.5}
+#st{padding:min(16vh,120px) 20px;text-align:center;font-size:19px;max-width:560px;margin:0 auto}#st p{margin:0 0 18px}#sair{background:none;border:0;color:#f3e3d3;text-decoration:underline;padding:0;height:44px}.fora aside,.fora .top,.fora main,#lg{display:none!important}.fora #lg{display:grid!important}.fora{display:block}
+@media(max-width:820px){aside small{display:block!important;margin:0!important;padding:0 10px!important;flex:none}aside small>:not(#sair){display:none}}
+#lg{height:100%;overflow-y:auto;place-items:center;padding:20px;background:radial-gradient(circle at 80% 0,#8a4a2f 0,#481913 34%,#160806 80%)}#lg form{display:flex;flex-direction:column;gap:14px;width:min(400px,100%);background:#481913;border:1px solid #dcb48744;border-radius:14px;padding:26px}#lg img{width:150px;margin:0 auto}#lg h1{font-size:27px;text-align:center}#lg input{height:50px}#lg .new{height:50px}#lg p{margin:0;font-size:15px}#lp{background:none;border:0;color:var(--gold);height:44px}#li:empty{display:none}
+.off main>section{display:none!important}.off #novo,.off #busca,.off #at{visibility:hidden}
+.new{background:var(--gold);color:#1d0b08;border:0;border-radius:8px;height:44px;padding:0 18px;font-weight:900;white-space:nowrap}
+@media(max-width:820px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}aside{grid-row:auto;flex-direction:row;align-items:center;padding:0 8px;gap:4px;overflow-x:auto}aside img{width:62px;margin:0;flex:none}aside>p,aside small{display:none}nav{display:flex;flex:none;padding:8px 0}nav a{flex:none;padding:0 12px;gap:7px;white-space:nowrap}.top{flex-wrap:wrap}.top h1{flex:1 0 55%;font-size:23px}.top input{flex:1 0 50%;width:auto;order:2}.top .new{order:3}.top .at{order:1}}
+</style>
+<aside><img src="logo.png" alt="Coco Bambu"><p>Eventos Recreio</p><nav aria-label="Telas"><a href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Início</a><a href="#funil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v7l-4-2v-5z"/></svg>Funil</a><a href="#calendario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg>Calendário</a><a href="#vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg>Vendas</a><a href="#pagamentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg>Pagamentos</a><a href="#clientes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3 2.800 3 5.500"/></svg>Clientes</a></nav><small><span id="hr"></span><br><a href="https://docs.google.com/spreadsheets/d/17PsXYfOo3adJ7z71KopXGPgtSo4twwAcl6JddHWi7Gg/edit" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700">Abrir a planilha</a><br><button id="sair" type="button">Sair</button></small></aside>
+<div class="top"><h1 id="tit">Início</h1><input id="busca" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"><button id="at" class="at">Atualizar</button><button class="new" id="novo">Novo cliente</button></div>
+
+<style>
+main{min-height:0;display:flex;flex-direction:column}
+main>section{flex:1;min-height:0}
+#board{display:flex;gap:10px;height:100%;overflow-x:auto;padding:14px max(16px,2.2vw);scroll-snap-type:x proximity;scroll-padding-left:16px}
+.lane{flex:0 0 256px;overflow:hidden;scroll-snap-align:start;background:var(--lane);border-radius:10px;display:flex;flex-direction:column;}
+.lane.over{outline:3px dashed var(--gold);outline-offset:-3px}
+.lane>div:first-child{background:var(--c);color:var(--t);padding:11px 12px;display:flex;align-items:baseline;gap:8px}
+.lane h2{font:900 16px/1.2 Lato,sans-serif;flex:1}
+.lane b{font-size:22px;font-weight:900}
+.lane small{display:block;font-size:13px;color:var(--mut);padding:7px 12px}
+.lane ul{list-style:none;margin:0;padding:0 8px 12px;overflow-y:auto;flex:1;display:grid;gap:8px;align-content:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;cursor:grab}
+.card.drag{opacity:.4}
+.card .n{background:none;border:0;padding:0;font-weight:900;text-align:left;font-size:16px;line-height:1.25;min-height:28px}
+.card .n:hover{text-decoration:underline}
+.card p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.card .w{color:var(--bad);font-weight:700}
+.acts{display:flex;gap:6px;margin-top:8px}
+.acts button{height:44px;border-radius:7px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:700;padding:0 10px}
+.acts .go{flex:1;background:var(--btn);border-color:var(--btn);color:var(--bt)}
+.acts .no{color:var(--bad)}.acts a{height:44px;border-radius:7px;border:1px solid var(--line);font-size:14px;font-weight:700;padding:0 10px;display:grid;place-items:center;text-decoration:none}
+.zap{color:var(--act)!important}
+.none{color:var(--mut);font-size:14px;padding:14px 6px;text-align:center}
+@media(max-width:600px){.lane{flex-basis:84vw;scroll-snap-align:center}}
+</style>
+<main>
+<div id="st" role="status"><p id="sx">Carregando os seus eventos…</p><button class="new" id="sb" hidden>Tentar de novo</button></div>
+<style>
+.hero{margin:20px 0 14px;border-radius:14px;padding:clamp(20px,3vw,34px);background:radial-gradient(circle at 88% 20%,#8a4a2f 0,#481913 38%,#1c0a07 85%);display:flex;flex-wrap:wrap;gap:16px 30px;align-items:end;color:#fff}
+.hero div{flex:1 1 300px}.hero h2{font-size:clamp(30px,4.4vw,50px)}.hero p{margin:6px 0 0;font-size:18px;color:var(--gold)}
+.hero label{color:#f3e3d3}.hero select{height:44px;border-radius:8px;border:1px solid #dcb48766;background:#1c0a07;padding:0 10px;font-size:16px;min-width:180px}
+.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi div:first-child{background:var(--gold);border-color:var(--gold);color:#1d0b08;grid-column:span 2;grid-row:span 2;padding:22px;display:flex;flex-direction:column;justify-content:center}
+.kpi span{display:block;font-size:14px;font-weight:700}.kpi strong{display:block;font-size:clamp(20px,1.9vw,25px);font-weight:900;margin:5px 0 3px;white-space:nowrap;color:var(--gold)}
+.kpi div:first-child strong{color:#1d0b08;font-size:clamp(32px,4.2vw,54px);line-height:1.1}.kpi small{font-size:13px;color:var(--mut)}.kpi div:first-child small{color:#4d2a19}
+.g2{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;margin-top:12px}
+.bx{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.bx>div:first-child{display:flex;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.bx h2{font-size:22px}.bx>div:first-child a{color:var(--gold);font-weight:900;text-decoration:none;white-space:nowrap}
+.nada{background:var(--lane);border-radius:9px;padding:13px 14px;margin:0 0 6px;color:var(--mut)}
+.pz{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.pz>svg{width:158px;flex:none}.pz ul{list-style:none;margin:0;padding:0;flex:1 1 150px}
+.pz li{display:flex;gap:9px;align-items:center;padding:5px 0}.pz li i{width:12px;height:12px;border-radius:3px}.pz li b{margin-left:auto}
+.fn{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.fn a{flex:1 0 116px;text-align:center;text-decoration:none;color:inherit;background:var(--lane);border-radius:10px;padding:12px 6px}
+.fn a:hover{outline:2px solid var(--gold);outline-offset:-2px}
+.fn span{font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;min-height:40px;line-height:1.2}
+.fn b{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;margin:6px auto;background:var(--c);color:var(--t);font-size:23px;border:2px solid #ffffff2e}
+.fn small{font-size:14px;color:var(--mut)}
+.tb{width:100%;border-collapse:collapse;margin-top:14px}.tb th{text-align:left;font-size:14px;color:var(--mut);padding:8px 10px 8px 0;border-bottom:1px solid var(--line)}
+.tb td{padding:11px 10px 11px 0;border-bottom:1px solid var(--line)}.tb button{background:none;border:0;padding:0;font-weight:900;text-align:left;min-height:28px}.tb button:hover{text-decoration:underline}
+.tb em{font-style:normal;font-size:14px;font-weight:700;background:var(--c);color:var(--t);border-radius:5px;padding:3px 9px;white-space:nowrap}
+@media(max-width:980px){.g2{grid-template-columns:1fr}}@media(max-width:640px){.kpi{grid-template-columns:1fr 1fr}.kpi div:first-child{grid-row:auto}.fn a{flex-basis:104px}#ate .warn{max-width:112px!important;font-size:14px}}
+@media(max-width:700px){.tb thead{display:none}.tb tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.tb td{display:inline-block;border:0;padding:2px 10px 2px 0}.tb td:first-child{display:block}}
+</style>
+<section id="inicio"><div class="page">
+<div class="hero"><div><h2>Gestão de eventos</h2><p id="hp"></p></div><label>Período dos eventos<select id="per"></select></label></div>
+<div class="kpi" id="ki"></div>
+<div class="g2"><div class="bx"><div><h2>Eventos da semana</h2><a href="#calendario">Ver calendário</a></div><div class="evs" id="sem"></div></div>
+<div class="bx"><div><h2>Eventos por salão</h2></div><div class="pz" id="sal"></div></div></div>
+<div class="bx" style="margin-top:12px"><div><h2>Funil de negociação</h2><a href="#funil">Ver funil completo</a></div><div class="fn" id="fun"></div></div>
+<div class="bx" style="margin-top:12px"><div><h2>Precisa de atenção</h2></div><div class="evs" id="ate"></div></div>
+</div></section>
+<section id="clientes" hidden><div class="page"><table class="tb"><thead><tr><th>Cliente<th>Tipo<th>Data<th>Turno<th>Salão<th>Convidados<th>Etapa<th>Valor</thead><tbody id="tb"></tbody></table></div></section>
+<section id="funil" hidden><div id="board"></div></section>
+
+<style>
+.page{overflow-y:auto;height:100%;padding:0 max(16px,2.2vw) 40px}
+.leg{display:flex;flex-wrap:wrap;gap:8px 22px;padding:16px 0 0;font-weight:700}.leg span{display:flex;align-items:center;gap:8px}.leg i{width:18px;height:18px;border-radius:5px}
+.month h2{font-size:24px;position:sticky;top:0;background:var(--bg);padding:16px 0 8px;z-index:1}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-width:1px 0 0 1px}
+.days>div{border:1px solid var(--line);border-width:0 1px 1px 0;min-height:84px;padding:5px;font-size:13px}
+.days>.h{min-height:0;background:var(--deep);color:#fff;font-weight:700;text-align:center}
+.days>.x{background:var(--lane)}
+.ev{border:1px solid light-dark(transparent,#ffffff2e)!important;display:block;width:100%;text-align:left;border:0;border-radius:5px;padding:5px 6px;margin-top:4px;font-size:13px;line-height:1.25;background:var(--c);color:var(--t);overflow-wrap:anywhere}
+@media(max-width:600px){.days{display:block;border:0}.days>.h,.days>.x,.days>.v{display:none}.days>div{border:0;border-bottom:1px solid var(--line);min-height:0;padding:10px 0;display:grid;grid-template-columns:70px 1fr;font-weight:700}.ev{margin:0;grid-column:2;margin-bottom:4px;font-size:15px;padding:10px}}
+</style>
+<section id="calendario" hidden><div class="page" id="cal"></div></section>
+
+<style>
+.mh{display:flex;align-items:center;gap:10px;padding:18px 0 14px}
+.mh h2{font-size:clamp(28px,4vw,44px);flex:1}
+.mh button{width:52px;height:48px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:900;line-height:1}
+.mh button:disabled{opacity:.3;cursor:default}
+#ano{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:112px}
+#ano button{border:0;background:var(--lane);border-radius:6px;padding:0 0 4px;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;font-weight:700;color:var(--mut);overflow:hidden}
+#ano i{display:block;background:var(--gold);margin:0 0 4px}
+#ano [aria-pressed=true]{background:var(--deep);color:#fff}
+.dash{display:grid;grid-template-columns:1.25fr 1fr;gap:28px 40px;margin-top:26px}
+.dash h3{font:900 17px/1.3 Lato,sans-serif;margin:0 0 8px}
+.big{font:600 clamp(40px,6vw,68px)/1 "Playfair Display",Georgia,serif;margin:0}
+.big+p{margin:8px 0 14px;color:var(--mut)}
+.meta{height:26px;background:var(--lane);border-radius:5px;overflow:hidden;display:flex}
+.meta i{background:light-dark(#dcb487,#dcb487)}.meta .r{background:var(--btn)}.meta .f{background:light-dark(#dcb487,#8a5a44)}
+.ml{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:6px 0 22px;font-size:15px}
+.ml input{width:120px;height:44px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:0 8px;margin-left:6px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.nums div{padding:14px 10px 0 0}.nums strong{display:block;font-size:26px;font-weight:900;line-height:1.1}.nums span{font-size:14px;color:var(--mut)}
+.evs button{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0}
+.evs button:hover b{text-decoration:underline}
+.evs time{font:600 28px/1 "Playfair Display",serif;text-align:center}
+.evs small{display:block;font-size:14px;color:var(--mut)}
+.evs em{font-style:normal;font-size:13px;font-weight:700;background:var(--c);color:var(--t);border-radius:4px;padding:2px 7px}
+.evs span:last-child{text-align:right;font-weight:900}
+.vz{color:var(--mut);margin:0 0 20px}
+@media(max-width:760px){.dash{grid-template-columns:1fr}#ano{gap:2px}#ano button{font-size:13px}}
+</style>
+<section id="vendas" hidden><div class="page">
+<div class="mh"><h2 id="mt" aria-live="polite"></h2><button id="ant" aria-label="Mês anterior">&#8249;</button><button id="prox" aria-label="Próximo mês">&#8250;</button></div>
+<div id="ano" aria-label="Valor fechado em cada mês de 2027"></div>
+<div class="dash"><div>
+<h3>Fechado no mês</h3><p class="big" id="vf"></p><p id="vc"></p>
+<div class="meta"><i id="mb"></i></div><div class="ml"><span id="mp"></span><label style="display:flex;align-items:center">Meta<input id="metaMes" type="number" min="0" step="500"></label></div>
+<h3>Recebido e a receber</h3><div class="meta" id="rb"></div><div class="ml" id="rl"></div>
+<div class="nums" id="nm"></div>
+</div><div><h3>Eventos fechados</h3><div class="evs" id="ef"></div><h3 style="margin-top:22px">Ainda em aberto neste mês</h3><div class="evs" id="ea"></div><h3 style="margin-top:22px">Perdidos neste mês</h3><div class="evs" id="ep"></div></div></div>
+</div></section>
+<style>
+.pay{display:grid;grid-template-columns:1.45fr 1fr;gap:28px 40px;margin-top:22px}
+.pay h2{font-size:24px;margin-bottom:6px}
+.tot{display:grid;grid-template-columns:1.4fr 1fr 1fr;background:var(--deep);color:#fff;border-radius:10px;margin-top:20px;padding:18px 20px;gap:12px}
+.tot strong{display:block;font:600 clamp(24px,3.4vw,42px)/1.1 "Playfair Display",Georgia,serif}.tot span{color:#e9cfb0;font-size:15px}
+.dev{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.dev b{font-size:17px}.dev small{display:block;color:var(--mut);font-size:14px}
+.dev .meta{grid-column:1/-1;height:14px}.dev .ml{grid-column:1/-1;margin:2px 0 0}
+.dev>button,.reg{height:44px;border-radius:8px;border:0;background:var(--btn);color:var(--bt);font-weight:900;padding:0 16px}
+.warn{color:var(--bad);font-weight:700}
+.rec{display:grid;grid-template-columns:1fr auto 44px;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.rec small{display:block;color:var(--mut);font-size:14px}.rec strong{white-space:nowrap}
+.rec button{height:44px;border:0;background:none;color:var(--mut);font-size:22px}
+@media(max-width:760px){.pay{grid-template-columns:1fr}.tot{grid-template-columns:1fr 1fr}.tot div:first-child{grid-column:1/-1}}
+</style>
+<section id="pagamentos" hidden><div class="page"><div class="tot" id="tot"></div>
+<div class="pay"><div><h2>A receber</h2><div id="dev"></div></div><div><div style="display:flex;gap:10px;align-items:center;justify-content:space-between"><h2>Pagamentos recebidos</h2><button class="reg" id="reg">Registrar</button></div><div id="rec"></div></div></div></div></section>
+</main>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(480px,calc(100vw - 24px));max-height:92vh;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0007}
+dialog::backdrop{background:#0b0504cc}
+form{padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form h2,form .full{grid-column:1/-1}
+form h2{font-size:24px}
+label{font-size:14px;font-weight:700;display:grid;gap:4px}
+form input,form select,form textarea{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-weight:400;font-size:16px}
+form textarea{height:76px;padding:8px 10px}
+.end{display:flex;gap:8px;justify-content:flex-end}
+.end button{height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:700}
+.end .ok{background:var(--btn);color:var(--bt);border-color:var(--btn)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#120b09;color:#fff;border:1px solid #dcb487;border-radius:10px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:min(600px,calc(100vw - 24px));z-index:5}
+#toast button{flex:none;background:none;border:0;color:#dcb487;font-weight:900;height:44px;padding:0 12px}
+</style>
+<style>
+#dlg{width:min(1220px,calc(100vw - 24px));height:min(940px,94vh);max-height:94vh;overflow:hidden}
+#f{display:flex;flex-direction:column;gap:0;padding:0;height:100%}
+.fh{display:flex;align-items:center;gap:10px;padding:14px 20px;background:var(--deep);color:#fff}.fh h2{flex:1;font-size:25px;overflow-wrap:anywhere}
+.fh a{color:#1d0b08;background:var(--gold);border-radius:8px;height:44px;padding:0 16px;display:grid;place-items:center;font-weight:900;text-decoration:none;white-space:nowrap}
+.fb{flex:1;overflow-y:auto;padding:16px 20px;display:grid;gap:14px;align-content:start}
+.fb>div{display:grid;gap:14px}.f1{grid-template-columns:1fr}.f3{grid-template-columns:repeat(3,minmax(0,1fr))}.f4{grid-template-columns:repeat(3,minmax(0,1fr)) 1.05fr;align-items:start}
+.pn{background:var(--lane);border:1px solid var(--line);border-radius:12px;padding:14px}
+.gd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gd .d2{grid-column:span 2}
+.pn h3{font:900 16px/1.25 Lato,sans-serif;margin:0 0 12px;display:flex;align-items:center;gap:10px;min-height:32px}.pn h3 i{font-style:normal;width:30px;height:30px;border-radius:7px;background:var(--gold);color:#1d0b08;display:grid;place-items:center;flex:none}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:10px;align-items:center;margin-bottom:8px;line-height:1.25}.ln input{text-align:right}
+.tl{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-weight:900}.tl span:last-child{color:var(--gold);white-space:nowrap}
+.xe{display:grid;grid-template-columns:minmax(0,1fr) 92px 32px;gap:6px;margin-bottom:8px}.xe button{border:0;background:none;color:var(--mut);font-size:22px;padding:0;min-height:44px}
+.mais{border:1px dashed var(--gold);background:none;color:var(--gold);font-weight:700;border-radius:8px;height:44px;width:100%;margin-bottom:8px}
+.rs p{display:flex;justify-content:space-between;gap:10px;margin:0 0 6px;font-size:15px}.rs p b{white-space:nowrap}.rs .t{border-top:1px solid var(--line);padding-top:8px;margin:8px 0 14px;font-weight:900;color:var(--gold)}
+.rs .g{background:var(--gold);color:#1d0b08;border-radius:9px;padding:12px;font-size:18px;font-weight:900;margin:0 0 10px}
+#f .tx textarea{height:210px;resize:vertical;line-height:1.45;padding:10px 12px}.tx label{align-content:start;font-size:16px;font-weight:900}#fo{height:92px}
+.tx small,.pn small{font-weight:400;color:var(--mut);font-size:13px}
+.fe{padding:12px 20px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;justify-content:flex-end}
+@media(max-width:1020px){.f4{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.f3,.f4{grid-template-columns:minmax(0,1fr)}.gd{grid-template-columns:1fr 1fr}.fh{padding:10px 14px}.fh h2{font-size:20px}.fb{padding:12px 14px}.fe{padding:10px 14px}}
+</style>
+<dialog id="dlg"><form id="f" method="dialog">
+<div class="fh"><h2 id="ft"></h2><a id="fz" target="_blank" rel="noopener">WhatsApp</a></div>
+<div class="fb">
+<div class="f1"><div class="pn gd">
+<label class="d2">Cliente<input id="fn" required></label>
+<label>Telefone<input id="fp" type="tel" placeholder="(21) 90000-0000"></label>
+<label>E-mail<input id="fe" type="email"></label>
+<label>Data do evento<input id="fd" type="date"></label>
+<label>Horário<input id="fh" type="time"></label>
+<label>Turno<select id="fu"><option value="">A definir<option>Almoço<option>Jantar</select></label>
+<label>Convidados<input id="fg" type="number" min="1"></label>
+<label>Etapa<select id="fs"></select></label>
+<label id="fml">Motivo da perda<select id="fm"><option value="">Nenhum<option>Sem retorno<option>Declinou da proposta<option>Preço<option>Data indisponível<option>Fechou com outro local<option>Cliente cancelou<option>Outro</select></label>
+<label>Tipo<select id="fk"><option value="">A definir<option>Casamento<option>Aniversário<option>15 anos<option>Bodas<option>Batizado<option>Corporativo<option>Confraternização<option>Formatura<option>Outro</select></label>
+<label>Origem<select id="fr"><option value="">Não informada<option>Formulário de leads<option>WhatsApp<option>Instagram<option>Telefone<option>Visita à loja<option>Indicação<option>Outro</select></label>
+<label>Pacote<select id="fq"><option>A definir<option>Bronze<option>Silver<option>Pérola<option>Gold<option>Premium<option>Executivo<option>Buffet<option>Coffee break</select></label>
+<label>Salão<select id="fl"><option>A definir<option>Salão Recreio<option>Salão Jeri</select></label>
+<label style="grid-column:1/-1">Observações e andamento<textarea id="fo"></textarea></label>
+</div></div>
+<div class="f3 tx">
+<label class="pn">Dados do contrato<textarea id="xc" placeholder="Nome completo, CPF, RG, endereço, responsáveis"></textarea><small id="xs"></small></label>
+<label class="pn">Pratos selecionados<textarea id="xp" placeholder="Entradas, pratos principais, sobremesas, bebidas"></textarea></label>
+<label class="pn">Pautas da reunião<textarea id="xr" placeholder="Layout, decoração, música, horários, pendências"></textarea></label>
+</div>
+<div class="f4" id="calc">
+<div class="pn"><h3><i>A</i>Contrato</h3><label class="ln">Quantidade de pessoas<input id="aq" type="number" min="0"></label><label class="ln">Valor por pessoa, sem taxa<input id="av" type="number" min="0" step="0.01"></label><label class="ln">Taxa de serviço (%)<input id="at0" type="number" min="0" step="0.01"></label><div class="tl"><span>Total do contrato</span><span id="ta"></span></div></div>
+<div class="pn"><h3><i>B</i>Pessoas excedentes</h3><label class="ln">Quantidade de excedentes<input id="bq" type="number" min="0"></label><label class="ln">Valor por excedente, sem taxa<input id="bv" type="number" min="0" step="0.01"></label><label class="ln">Taxa de serviço (%)<input id="bt" type="number" min="0" step="0.01"></label><div class="tl"><span>Total de excedentes</span><span id="tb0"></span></div></div>
+<div class="pn"><h3><i>C</i>Extras</h3><div id="xe"></div><button type="button" class="mais" id="xm">Adicionar extra</button><label class="ln">Taxa de serviço (%)<input id="ct" type="number" min="0" step="0.01"></label><div class="tl"><span>Total de extras</span><span id="tc"></span></div></div>
+<div class="pn rs"><h3>Resumo financeiro</h3><div id="rsm"></div><label id="fvl">Valor final do evento (R$)<input id="fv" type="number" min="0" step="0.01"><small id="fvs"></small></label></div>
+</div>
+</div>
+<div class="fe end"><button type="button" id="fx">Cancelar</button><button class="ok">Salvar</button></div>
+</form></dialog>
+<dialog id="pd"><form id="pf" method="dialog"><h2>Registrar pagamento</h2>
+<label class="full">Cliente<select id="pc"></select></label><p class="full" id="ps" style="margin:0;color:var(--mut)"></p>
+<label>Valor (R$)<input id="pv" type="number" min="0.01" step="0.01" required></label><label>Data<input id="pt" type="date" required></label>
+<label class="full">Forma de pagamento<select id="pm"><option>PIX<option>Crédito<option>Débito<option>Link de pagamento<option>Transferência<option>Dinheiro</select></label>
+<label class="full">Observação<input id="po" placeholder="Ex.: entrada, 10x no cartão"></label>
+<div class="full end"><button type="button" id="px">Cancelar</button><button class="ok">Salvar pagamento</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="tu">Desfazer</button></div>
+
+<script src="app.js" defer></script></body></html>
