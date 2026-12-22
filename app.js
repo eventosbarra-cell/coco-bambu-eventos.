@@ -59,7 +59,7 @@ $('lf').onsubmit=async e=>{e.preventDefault();$('lb').disabled=true;$('li').text
 if(nova){await pede('/auth/v1/user',{m:'PUT',b:{password:$('ls').value},t:await ficha0()});modo(0)}else{guarda(await pede('/auth/v1/token?grant_type=password',{b:{email:$('le').value.trim(),password:$('ls').value}}));$('ls').value=''}await entra()
 }catch(x){$('li').textContent=x.ec==='invalid_credentials'?'E-mail ou senha não conferem.':x.ec==='same_password'?'A nova senha precisa ser diferente da anterior.':x.ec==='weak_password'?'Escolha uma senha mais forte.':ERR(x)}$('lb').disabled=false};
 $('lp').onclick=async()=>{const m=$('le').value.trim();if(!m||!$('le').checkValidity()){$('li').textContent='Digite o seu e-mail acima e toque de novo em Esqueci a senha.';return}
-try{await pede('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{b:{email:m}});$('li').textContent='Se este e-mail tiver acesso, chega uma mensagem com o link para criar outra senha.'}catch(x){$('li').textContent=ERR(x)}};
+try{await pede('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{b:{email:m}});$('li').textContent='Se este e-mail tiver acesso, chega uma mensagem com o link para criar outra senha.'}catch(x){$('li').textContent=x.ec==='over_email_send_rate_limit'?'O limite é de 2 e-mails por hora. Use o último link que chegou ou tente de novo em uma hora.':ERR(x)}};
 $('sair').onclick=async()=>{if(pend)return say('Espere terminar de salvar.');const t=S?.a;porta('');if(t)pede('/auth/v1/logout?scope=local',{m:'POST',t}).catch(()=>{})};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function estado(t,b){$('st').hidden=!t;$('sx').textContent=t||'';$('sb').hidden=!b;document.body.classList.toggle('off',!!t)}
