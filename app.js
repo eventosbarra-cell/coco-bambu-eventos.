@@ -7,7 +7,7 @@ const rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFra
 const br=d=>d?d.split('-').reverse().join('/'):'sem data';
 // ---- Ligação com a planilha ----
 const API='https://gpdkdxxpgtivjrwuarae.supabase.co',CH='sb_publishable_sTTFJ7QT4nbsUpNBoII8fg_aeH6YeFn';
-let S=null,G=null,D=[],prazo=30,ver=0,pend=0,fila=Promise.resolve(),lendo=false,desf=null,edit=null,tm,dr=null;
+let S=null,LK='',G=null,D=[],prazo=30,ver=0,pend=0,fila=Promise.resolve(),lendo=false,desf=null,edit=null,tm,dr=null;
 const meta=Array(12).fill(0);
 const ci=c=>[...c].reduce((a,x)=>a*26+x.charCodeAt(0)-64,0)-1,cn=i=>i<26?String.fromCharCode(65+i):'A'+String.fromCharCode(39+i);
 const B0={Clientes:6,Leads:6,Eventos:6,Pagamentos:6,Vendas:10,CRM:5,Contratos:2},off=s=>s==='Vendas'?7:s==='CRM'?9:0;
@@ -40,7 +40,7 @@ const txt=v=>v==null?'':typeof v==='number'?String(v).replace('.',','):String(v)
 // ---- Acesso ----
 const guarda=s=>{S=s&&{a:s.access_token,r:s.refresh_token,e:Date.now()+(s.expires_in||3600)*1000};try{S?localStorage.setItem('cb-eventos',JSON.stringify(S)):localStorage.removeItem('cb-eventos')}catch{}};
 async function pede(c,{b,m,t}={}){let r;try{r=await fetch(API+c,{method:m||(b?'POST':'GET'),headers:{apikey:CH,...(t?{Authorization:'Bearer '+t}:{}),...(b?{'Content-Type':'application/json'}:{})},body:b&&JSON.stringify(b),cache:'no-store'})}catch{throw {code:'rede'}}
-const x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch{}if(!r.ok)throw {code:j?.message==='mudou'?'mudou':r.status===401?'sessao':r.status===429?'muitas':r.status===403?'proibido':r.status>=500?'rede':'erro',st:r.status,ec:j?.error_code||''};return j}
+const x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch{}if(!r.ok)throw {code:j?.message==='mudou'?'mudou':j?.message==='link invalido'?'link':r.status===401?'sessao':r.status===429?'muitas':r.status===403?'proibido':r.status>=500?'rede':'erro',st:r.status,ec:j?.error_code||''};return j}
 let renova=null;
 async function ficha0(){if(!S)throw {code:'sessao'};if(S.e-Date.now()>90000)return S.a;
 renova??=pede('/auth/v1/token?grant_type=refresh_token',{b:{refresh_token:S.r}}).then(guarda,e=>{if(e.code==='rede'||e.code==='muitas')throw e;throw {code:'sessao'}}).finally(()=>renova=null);await renova;return S.a}
@@ -48,30 +48,32 @@ const db=async(c,b)=>pede(c,{b,t:await ficha0()});
 function tx(msg,ops,un=true){
 const inv=ops.map(o=>({s:o.s,r:o.r,v:Object.fromEntries(Object.keys(o.v).map(c=>[c,get(o.s,o.r,c)]))})),env=ops.map(o=>({aba:o.s,linha:o.r,antes:Object.fromEntries([...new Set([...KEY[o.s],...Object.keys(o.v)])].map(c=>[c,get(o.s,o.r,c)])),novo:Object.fromEntries(Object.entries(o.v).map(([c,v])=>[c,txt(v)]))}));
 ops.forEach(o=>{for(const c in o.v)put(o.s,o.r,c,txt(o.v[c]))});ver++;pend++;build();draw();say('Salvando…',null,1);
-fila=fila.then(async()=>{let er=null;try{await db('/rest/v1/rpc/crm_gravar',{ops:env})}catch(e){er=e}pend--;
-if(er){ver++;const ok=await carrega(true);if(S)say((er.code==='mudou'?'Estes dados mudaram agora há pouco, então não gravei.':'Não consegui confirmar a gravação. '+ERR(er))+(ok?' A tela já mostra o que está salvo. Confira e tente de novo.':' Atualize antes de tentar de novo.'),null,1)}
+fila=fila.then(async()=>{let er=null;try{await (LK?pede('/rest/v1/rpc/crm_gravar_link',{b:{chave:LK,ops:env}}):db('/rest/v1/rpc/crm_gravar',{ops:env}))}catch(e){er=e}pend--;
+if(er){ver++;const ok=await carrega(true);if(S||LK)say((er.code==='mudou'?'Estes dados mudaram agora há pouco, então não gravei.':'Não consegui confirmar a gravação. '+ERR(er))+(ok?' A tela já mostra o que está salvo. Confira e tente de novo.':' Atualize antes de tentar de novo.'),null,1)}
 else if(!pend){say(msg,un?()=>tx('Desfeito.',inv,false):null);carrega()}})}
-const ERR=e=>({rede:'Sem conexão com o servidor agora.',sessao:'Seu acesso expirou. Entre de novo.',proibido:'Este login não tem permissão para isso.',muitas:'Muitas tentativas seguidas. Espere um minuto.'}[e?.code]||'O servidor recusou o pedido.');
-function porta(t){guarda(null);G=null;D=[];$('dlg').close();$('pd').close();$('toast').hidden=true;draw();estado('Carregando os seus eventos…');modo(0);$('li').textContent=t||'';document.body.classList.add('fora')}
-let nova=0;function modo(n){nova=n;$('lt').textContent=n?'Crie a nova senha':'Gestão de eventos';$('lel').hidden=!!n;$('le').required=!n;$('lsn').textContent=n?'Nova senha, com 8 letras ou números no mínimo':'Senha';$('ls').value='';$('ls').minLength=n?8:0;$('ls').autocomplete=n?'new-password':'current-password';$('lb').textContent=n?'Salvar senha':'Entrar';$('lp').hidden=!!n}
+const ERR=e=>({rede:'Sem conexão com o servidor agora.',sessao:'Seu acesso expirou. Entre de novo.',link:'Este link de acesso não vale mais. Peça o novo.',proibido:'Este login não tem permissão para isso.',muitas:'Muitas tentativas seguidas. Espere um minuto.'}[e?.code]||'O servidor recusou o pedido.');
+function porta(t){guarda(null);LK='';try{localStorage.removeItem('cb-link')}catch{}G=null;D=[];$('dlg').close();$('pd').close();$('toast').hidden=true;draw();estado('Carregando os seus eventos…');modo(0);$('li').textContent=t||'';document.body.classList.add('fora')}
+let nova=0;function modo(n){nova=n;if(n){$('lm').hidden=true;$('lw').hidden=false}$('lt').textContent=n?'Crie a nova senha':'Gestão de eventos';$('lel').hidden=!!n;$('le').required=!n;$('lsn').textContent=n?'Nova senha, com 8 letras ou números no mínimo':'Senha';$('ls').value='';$('ls').minLength=n?8:0;$('ls').autocomplete=n?'new-password':'current-password';$('lb').textContent=n?'Salvar senha':'Entrar';$('lp').hidden=!!n}
 async function entra(){document.body.classList.remove('fora');estado('Carregando os seus eventos…');await carrega(true)}
 $('lf').onsubmit=async e=>{e.preventDefault();$('lb').disabled=true;$('li').textContent='';try{
 if(nova){await pede('/auth/v1/user',{m:'PUT',b:{password:$('ls').value},t:await ficha0()});modo(0)}else{guarda(await pede('/auth/v1/token?grant_type=password',{b:{email:$('le').value.trim(),password:$('ls').value}}));$('ls').value=''}await entra()
 }catch(x){$('li').textContent=x.ec==='invalid_credentials'?'E-mail ou senha não conferem.':x.ec==='same_password'?'A nova senha precisa ser diferente da anterior.':x.ec==='weak_password'?'Escolha uma senha mais forte.':ERR(x)}$('lb').disabled=false};
 $('lp').onclick=async()=>{const m=$('le').value.trim();if(!m||!$('le').checkValidity()){$('li').textContent='Digite o seu e-mail acima e toque de novo em Esqueci a senha.';return}
 try{await pede('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+location.pathname),{b:{email:m}});$('li').textContent='Se este e-mail tiver acesso, chega uma mensagem com o link para criar outra senha.'}catch(x){$('li').textContent=x.ec==='over_email_send_rate_limit'?'O limite é de 2 e-mails por hora. Use o último link que chegou ou tente de novo em uma hora.':ERR(x)}};
-$('sair').onclick=async()=>{if(pend)return say('Espere terminar de salvar.');const t=S?.a;porta('');if(t)pede('/auth/v1/logout?scope=local',{m:'POST',t}).catch(()=>{})};
+$('lm').onclick=()=>{$('lm').hidden=true;$('lw').hidden=false;$('le').focus()};
+$('sair').onclick=async()=>{if(pend)return say('Espere terminar de salvar.');const t=S?.a;porta('Você saiu neste aparelho.');if(location.hash.includes('chave='))history.replaceState(null,'',location.pathname);if(t)pede('/auth/v1/logout?scope=local',{m:'POST',t}).catch(()=>{})};
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 function estado(t,b){$('st').hidden=!t;$('sx').textContent=t||'';$('sb').hidden=!b;document.body.classList.toggle('off',!!t)}
 async function carrega(forca){
-if(!S||lendo&&!forca||pend&&!forca)return false;lendo=true;$('at').disabled=true;const v0=ver;
+if(!S&&!LK||lendo&&!forca||pend&&!forca)return false;lendo=true;$('at').disabled=true;const v0=ver;
 try{const g={Clientes:[],Leads:[],Eventos:[],Pagamentos:[],Vendas:[],CRM:[],Contratos:[]};let tot=0;
-for(let i=0;;i+=1000){const l=await db(`/rest/v1/crm_linhas?select=aba,linha,dados&order=aba,linha&limit=1000&offset=${i}`);tot+=l.length;for(const x of l){const a=g[x.aba];if(!a||x.linha<B0[x.aba])continue;const v=[];for(const c in x.dados)if(/^[A-Z]{1,2}$/.test(c)&&ci(c)>=off(x.aba))v[ci(c)-off(x.aba)]=String(x.dados[c]??'');a[x.linha-B0[x.aba]]=v}if(l.length<1000)break}
-if(v0!==ver||pend||dr!==null||!S)return false;
+for(let i=0;;i+=1000){const l=LK?await pede('/rest/v1/rpc/crm_ler_link',{b:{chave:LK}}):await db(`/rest/v1/crm_linhas?select=aba,linha,dados&order=aba,linha&limit=1000&offset=${i}`);tot+=l.length;for(const x of l){const a=g[x.aba];if(!a||x.linha<B0[x.aba])continue;const v=[];for(const c in x.dados)if(/^[A-Z]{1,2}$/.test(c)&&ci(c)>=off(x.aba))v[ci(c)-off(x.aba)]=String(x.dados[c]??'');a[x.linha-B0[x.aba]]=v}if(LK||l.length<1000)break}
+if(LK)g.Contratos=null;
+if(v0!==ver||pend||dr!==null||!S&&!LK)return false;
 if(!tot){estado('Este login ainda não tem acesso aos eventos. Peça a liberação para a coordenação.',1);return false}
-for(const a in g)g[a]=Array.from(g[a],x=>x||[]);
+for(const a in g)if(g[a])g[a]=Array.from(g[a],x=>x||[]);
 G=g;build();draw();estado('');$('hr').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'. Atualiza sozinho.';return true
-}catch(e){if(e?.code==='sessao')porta(ERR(e));else if(!G)estado(ERR(e),1);else $('hr').textContent='Sem atualizar agora. '+ERR(e);return false}
+}catch(e){if(e?.code==='sessao'||e?.code==='link')porta(ERR(e));else if(!G)estado(ERR(e),1);else $('hr').textContent='Sem atualizar agora. '+ERR(e);return false}
 finally{lendo=false;$('at').disabled=false}}
 const livre=(s,c,ini=6)=>{let r=ini;while(get(s,r,c)||(s==='Eventos'&&get(s,r,'A')))r++;return r};
 const telBR=t=>{const x=String(t||'').replace(/^p:\s*/,'').trim();return x.replace(/^\+55\s*/,'')};
@@ -153,9 +155,9 @@ $('ta').textContent=rc(A[2]);$('tb0').textContent=rc(B[2]);$('tc').textContent=r
 if(auto===true&&T)$('fv').value=T;const v=+$('fv').value||0,g=edit?pago(edit):0,bl=(n,l,a)=>`<p><span>${a}</span><b>${rc(l[0])}</b></p><p><span>Taxa de serviço</span><b>${rc(l[1])}</b></p><p class="t"><span>${n}</span><b>${rc(l[2])}</b></p>`;
 $('rsm').innerHTML=(T?bl('Contrato (A)',A,'Sem taxa')+(B[2]?bl('Excedentes (B)',B,'Sem taxa'):'')+(C[2]?bl('Extras (C)',C,'Subtotal'):''):'')+`<p class="g"><span>Total geral</span><b>${rc(v)}</b></p><p><span>Recebido</span><b>${rc(g)}</b></p><p><span>A receber</span><b>${rc(Math.max(0,v-g))}</b></p>`;$('fvs').textContent=!T?'Preencha A, B ou C para calcular, ou digite o valor.':Math.abs(T-v)>.004?'O cálculo de A, B e C dá '+rc(T)+'.':'Vem do cálculo. Pode mudar se precisar.';$('fml').hidden=+$('fs').value!==7;return T}
 function open(x){if(!G)return;edit=x||null;$('fn').setCustomValidity('');$('ft').textContent=x?x.n:'Novo cliente';const S=(i,v)=>{const e=$(i);if(v&&![...e.options].some(o=>o.value===v))e.add(new Option(v,v));e.value=v||''},y=x||{};
-$('fz').style.display=y.u?'':'none';if(y.u)$('fz').href='https://wa.me/'+y.u;
+$('xc').hidden=!!LK;$('xw').hidden=!LK;$('fz').style.display=y.u?'':'none';if(y.u)$('fz').href='https://wa.me/'+y.u;
 $('fn').value=y.n||'';$('fs').value=y.s||1;S('fk',x?x.k:'Casamento');$('fp').value=telBR(y.tel);$('fe').value=y.em||'';$('fd').value=y.d||'';$('fh').value=hr0(y.h);$('fg').value=num(y.g)||'';$('fv').value=y.v||'';S('fm',y.m);$('fo').value=y.o||'';S('fu',y.t);S('fl',y.l||'A definir');S('fr',y.or);S('fq',y.pc||'A definir');
-$('xp').value=y.pr||'';$('xr').value=y.pt||'';$('xc').value=y.dc||'';$('xc').disabled=!G.Contratos;$('xs').textContent=G.Contratos?'Só aparece para quem entra com login de coordenação.':'Não consegui abrir agora. Feche e toque em Atualizar.';
+$('xp').value=y.pr||'';$('xr').value=y.pt||'';$('xc').value=y.dc||'';$('xc').disabled=!G.Contratos;$('xs').textContent=LK?'':G.Contratos?'Só aparece para quem entra com login de coordenação.':'Não consegui abrir agora. Feche e toque em Atualizar.';
 $('aq').value=y.aq||'';$('av').value=y.av||'';$('at0').value=y.at??13;$('bq').value=y.bq||'';$('bv').value=y.bv||'';$('bt').value=y.bt??13;$('ct').value=y.ct??13;$('xe').textContent='';(y.ex||[]).forEach(e=>novoEx(e.n,e.v));
 contas();foto=tira();$('fx').textContent='Cancelar';$('dlg').showModal();document.querySelector('.fb').scrollTop=0}
 const hr0=h=>/^\d{1,2}:\d\d/.test(h||'')?h.split(':').slice(0,2).join(':').padStart(5,'0'):'';
@@ -177,7 +179,7 @@ $('fn').oninput=()=>$('fn').setCustomValidity('');
 $('f').onsubmit=e=>{e.preventDefault();const n=$('fn').value.trim().replace(/\s+/g,' ');if(!n||!G)return;
 const x=edit?D.find(y=>y.id===edit.id&&y.n===edit.n):null;if(edit&&!x){$('dlg').close();return say('Este cliente mudou na planilha. Abra de novo para editar.')}
 if(D.some(y=>y!==x&&y.r&&chave(y.n)===chave(n))){$('fn').setCustomValidity('Já existe um cliente com esse nome. Coloque o sobrenome para diferenciar.');$('fn').reportValidity();return}
-if(x&&!G.Contratos&&n!==x.n){$('fn').setCustomValidity('Não dá para trocar o nome agora. Feche, toque em Atualizar e tente de novo.');$('fn').reportValidity();return}
+if(x&&!G.Contratos&&!LK&&n!==x.n){$('fn').setCustomValidity('Não dá para trocar o nome agora. Feche, toque em Atualizar e tente de novo.');$('fn').reportValidity();return}
 const s=+$('fs').value,m=s===7?$('fm').value||'Sem retorno':'',N={n,s,k:$('fk').value,tel:$('fp').value.trim(),em:$('fe').value.trim(),d:$('fd').value,h:$('fh').value,t:$('fu').value,l:$('fl').value,g:$('fg').value,v:+$('fv').value||0,o:$('fo').value.trim(),or:$('fr').value,pc:$('fq').value},ops=[],e0=edit||{},V=i=>+$(i).value||0,X=exs();$('dlg').close();
 const fi={AN:[N.pc==='A definir'?'':N.pc,e0.pc==='A definir'?'':e0.pc],AO:[V('aq'),e0.aq],AP:[V('av'),e0.av],AQ:[$('at0').value===''?0:V('at0'),e0.at??13],AR:[V('bq'),e0.bq],AS:[V('bv'),e0.bv],AT:[$('bt').value===''?0:V('bt'),e0.bt??13],AU:[escEx(X),escEx(e0.ex||[])],AV:[$('ct').value===''?0:V('ct'),e0.ct??13],AW:[$('xp').value.trim(),e0.pr],AX:[$('xr').value.trim(),e0.pt]},ficha=o=>{for(const c in fi){const [a,b]=fi[c];if(String(a||'')!==String(b||''))o[c]=['AQ','AT','AV'].includes(c)?a:a||''}},dc=$('xc').value.trim(),priv=()=>{if(!G.Contratos)return;const o={};if(x?.dr&&n!==x.n)o.A=n;if(dc!==(e0.dc||'')){o.A=n;o.B=dc;o.C=hj()}if(Object.keys(o).length)ops.push({s:'Contratos',r:x?.dr||livre('Contratos','A',2),v:o})};
 if(!x||!x.r){const y={...(x||{}),...N},o=cadastro(y,s,m);if(!x)o.v.O=N.o;else if(N.o!==x.o)o.v.O=[N.o,o.v.O].filter(Boolean).join(' ');ficha(o.v);ops.push(o);if((s===5||s===6)&&N.d)ops.push(novoEv(y));priv();return tx(n+' foi cadastrado em '+ST[s][0]+'.',ops)}
@@ -192,12 +194,13 @@ if(Object.keys(v).length)ops.unshift({s:'Clientes',r:x.r,v});if(x.ev&&Object.key
 priv();if(!ops.length)return say('Nada mudou.');tx(n+' foi atualizado.',ops)};
 const TL={inicio:'Início',funil:'Funil',calendario:'Calendário',vendas:'Vendas',pagamentos:'Pagamentos',clientes:'Clientes'};
 function route(){const k=location.hash.slice(1),h=TL[k]?k:'inicio';Object.keys(TL).forEach(i=>$(i).hidden=i!==h);$('tit').textContent=TL[h];document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{if(/chave=/.test(location.hash))location.reload();else route()});
 $('at').onclick=()=>carrega();$('sb').onclick=()=>{estado('Carregando os seus eventos…');carrega(true)};
 function liga(){const q=new URLSearchParams(location.hash.slice(1));if(q.has('access_token')||q.has('error_code')){history.replaceState(null,'',location.pathname);
 if(q.get('type')==='recovery'&&q.has('access_token')){guarda({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:+q.get('expires_in')});modo(1);return}
 if(q.has('error_code'))$('li').textContent='Esse link venceu ou já foi usado. Toque em Esqueci a senha para receber outro.'}
-try{S=JSON.parse(localStorage.getItem('cb-eventos'))}catch{}if(S?.r)entra();else{S=null}}
+let c=/(?:^#|&)chave=([\w-]{40,})/.exec(location.hash)?.[1]||'';try{if(c)localStorage.setItem('cb-link',c);else c=localStorage.getItem('cb-link')||''}catch{}
+if(c){LK=c;entra();return}try{S=JSON.parse(localStorage.getItem('cb-eventos'))}catch{}if(S?.r)entra();else{S=null}}
 setInterval(()=>{if(!document.hidden&&G)carrega()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G)carrega()});
 liga();route();
 }
