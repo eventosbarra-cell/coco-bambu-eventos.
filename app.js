@@ -103,7 +103,7 @@ vendas();pagos();inicio();lista()}
 const pago=x=>x.p.reduce((a,q)=>a+q.v,0);
 let mi=0;
 const noMes=(i,f)=>D.filter(x=>x.d&&x.d.slice(0,4)==='2027'&&+x.d.slice(5,7)===i+1&&f(x)).sort((a,b)=>a.d<b.d?-1:1),sum=(l,k='v')=>l.reduce((a,x)=>a+num(x[k]||0),0),fech=x=>x.s===5||x.s===6;
-const linhas=(l,z)=>l.map(x=>`<button data-id="${x.id}"><time>${+x.d.slice(8)}</time><span><b>${E(x.n)}</b><small>${E(x.k)}, ${E(x.g||'?')} pessoas${x.s===7?', '+E(x.m).toLowerCase():''}</small></span><span>${x.v?rs(x.v):'Sem valor'}${x.s<6?`<br><em style="--c:${ST[x.s][1]};--t:${ST[x.s][2]}">${ST[x.s][0]}</em>`:''}</span></button>`).join('')||`<p class="vz">${z}</p>`;
+const linhas=(l,z)=>l.map(x=>`<button data-id="${x.id}"><time>${+x.d.slice(8)}</time><span><b>${E(x.n)}</b><small>${E(x.k||'Tipo a definir')}, ${E(x.g||'?')} pessoas${x.s===7?', '+E(x.m).toLowerCase():''}</small></span><span>${x.v?rs(x.v):'Sem valor'}${x.s<6?`<br><em style="--c:${ST[x.s][1]};--t:${ST[x.s][2]}">${ST[x.s][0]}</em>`:''}</span></button>`).join('')||`<p class="vz">${z}</p>`;
 function vendas(){
 const T=MES.map((_,i)=>sum(noMes(i,fech))),mx=Math.max(1,...T),F=noMes(mi,fech),A=noMes(mi,x=>x.s<5),P=noMes(mi,x=>x.s===7),v=T[mi],r=Math.min(v,F.reduce((a,x)=>a+pago(x),0)),pc=meta[mi]?Math.round(100*v/meta[mi]):0,df=mi?v-T[mi-1]:0;
 $('mt').textContent=MES[mi]+' 2027';$('ant').disabled=!mi;$('prox').disabled=mi===11;
